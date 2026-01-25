@@ -23,7 +23,7 @@ import os
 from datetime import datetime, timezone
 
 # --- CREDENTIALS ---
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "apiverse-485315-a90c750948ee.json"
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = ""
 
 try:
     bq_client = bigquery.Client()
@@ -143,3 +143,4 @@ def log_attempt_to_bigquery(concept, correct, user, accuracy_bool, error_type):
         job.result()
 
     except Exception as e: print(f"BQ Failed: {e}")
+
