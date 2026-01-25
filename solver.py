@@ -31,7 +31,7 @@ except:
     print("⚠️ BigQuery Client failed to start.")
     bq_client = None
 
-client = genai.Client(api_key="AIzaSyCQDyz1FJENmv_eskYTSC12jsVUdHr3FDs")
+client = genai.Client(api_key="")
 
 G = 6.67 * (10**-11)
 k = 8.99
@@ -126,7 +126,7 @@ def log_attempt_to_bigquery(concept, correct, user, accuracy_bool, error_type):
     try: error_percent = abs((user - correct) / correct) * 100
     except: error_percent = 0.0
     
-    table_id = "apiverse-485315.apiverse_logs.Main"
+    table_id = ""
     row = [{
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "concept": str(concept),
@@ -141,4 +141,5 @@ def log_attempt_to_bigquery(concept, correct, user, accuracy_bool, error_type):
         job_config = bigquery.LoadJobConfig(write_disposition="WRITE_APPEND")
         job = bq_client.load_table_from_json(row, table_id, job_config=job_config)
         job.result()
+
     except Exception as e: print(f"BQ Failed: {e}")
