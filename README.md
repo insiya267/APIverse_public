@@ -1,1 +1,2 @@
 # APIverse_public
+The core issue is not a lack of practice. Students often solve many problems, yet they still struggle in exams. The real problem is that students do not clearly understand what exactly they are doing wrong. Most learning platforms only provide static explanations, fixed question banks, and binary feedback like right or wrong. This leads to rote memorization instead of conceptual understanding, and students keep repeating the same mistakes without realizing the underlying misconception.
