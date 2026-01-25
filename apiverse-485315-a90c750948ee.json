@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "apiverse-485315",
+  "private_key_id": "a90c750948ee9411fa09d30f2c01f8f9fdbbeeed",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDA+0m6WNNd67Vv\n3ZutJ7C+iLqd8/FEqVXNBKyBlfdUIuj5SVdxCYcL2za1eZkUePk7OwD0JU1iWABF\nOzamSMU8gEU02EAUYn5d3zft9Fv9fM0L7Ud8rwB3OmYixrICi5eebBnmyBofquNL\nfT01ZYsnD+O1THYNZmT0xM9ZqCxn/5wQeh5vG0yF0Uk0n/COgWL7qYbiwB2ipnzR\nsZfhCYzlBjAnRlmg6ENy14PFeVV0YTgHeqbd/V0O6LyAR3qGw64CUQh+f8nFnWT4\nKDvYzCcP39RCejqi3fhvIrpde5+xI9dCUNTFKv67RrNU6WQVSpIyQclMgLCpee97\nQOPvjEaVAgMBAAECggEAEDwDiYzn6R6HYqwEqOYuIPU9J8UKDrHlISxru7ILPrV6\nHmCMXdrElNuB6HXciiOcKd6ul5tcvXF0Ql63G/mCuDJ9P/MSPvTDNy/sU1ULeRFq\n6X4yVZueQSl1Rqcq+fpWzLHA4xCB3Bii6uqT/941PNnCGPIf+0QaKZo17E+wvqXV\neIWRWSUfXf3eCNGSLPBt47A1b/TZEvQ7nnWzL/HRIlpToLEyHGumW2dAECp2sd3B\nP4XQBM87TJrW2eWfWh+1cGLJwQzrLkcBJeY1ajM+Bn+7CdPQnVefe5MsYeAIwKRr\nzdxGaphXZnRJSOsjchaF+ubQ2xEkiufTg+/yZ82jIQKBgQDtCMOcGg1zHfMTbm9l\nboKQ6XZvfJ59l8yF+pFHAduXczGXk2rpoi/Ac8kD+wQp7qs28sxtruBzk1iy2Tn2\n055V65RfCi+aFibmJVbrZCS9I+ANDyCsRPFmb8QgEqYRwD+ecuNbrKiI5WWoKEgv\nLCmX9Q7gP1qFAOZIEnhHe5dpIQKBgQDQbC6LxYd7QZ56jpGi6P1shufl4aeYpTqW\n0X4yowZNArGHJwlhjHtkZ90nR9yqVCgzy+2Llh0+XvEHJVGNIzjd0yRvO+9Qp9+9\nmDanEfazQ555jKAOfjsY/nfsL/P5YU+OPyGuOMfVEZKJXBahxnqsJChMyNhpk1D3\npVumgX1q9QKBgB2RPU1IlqrobnzbBrxBV7oZ1TM8+UwzVkjUI7EW0zyGGwaMVgbE\nu24nQ0ji0/cjFWpqSQPZj5f7JlJQ9IEMjrCrDTv5ukxfPQTyXXBJcqfBRN58J5g1\nlWMwx+c0TFDkiUsLi77Qv8krzE14kOCJgrq4z907KeBzZ0ZQP36zNQThAoGAa4Rj\nPpdXnK3tIywI1RF8KlAtsNkHrCcQYl0PzO9sgK2zBxWMMVZXESTDYVAg9X0UgCPj\nFu8JhvNTQ2xs9XIGE+ioEvnIKsNvGE89YlJSAYgQaIOyzccwlWQwWRcjtLIOaEMJ\nDOcdrzyxa0qmIi5Rehvs7i9t9IiabCZRcUO7f0ECgYB1popDv0meIFvdewc0PMyL\nGWUXJkzQE3RjAcC/ujQ7RBhGjmjZdyZOyqzj/Vu2lcj89gbcpQzzhQk8PyWX7FnL\nZXcYob2RF/iPw13Pt1uv1F9Xgh7/K5frvG+iNVCumz2Nh5v7peSqo8iNdneWl96O\nfYaG6l3tXeEuakzS3BFtPg==\n-----END PRIVATE KEY-----\n",
+  "client_email": "apiverse-owner@apiverse-485315.iam.gserviceaccount.com",
+  "client_id": "112360060830910077018",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/apiverse-owner%40apiverse-485315.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

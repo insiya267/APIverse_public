@@ -1,0 +1,28 @@
+# ---- Web backend ----
+fastapi
+uvicorn
+
+# ---- Image processing & OCR ----
+opencv-python
+pillow
+pytesseract
+
+# ---- Data & math ----
+numpy
+
+# ---- Google Cloud (BigQuery logging) ----
+google-cloud-bigquery
+google-auth
+
+# ---- AI / LLM API (Gemini) ----
+google-generativeai
+
+# ---- Utilities ----
+python-multipart
+
+
+pint
+easyocr
+opencv-python-headless
+
+

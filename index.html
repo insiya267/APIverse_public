@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhysiVerse | Analytics Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { padding-top: 2rem; background-color: #f4f4f9; }
+        .container { max-width: 1200px; }
+        .layout-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 20px; align-items: start; }
+        
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin-bottom: 20px; border: none; }
+        .result-correct { border-left: 8px solid #28a745; }
+        .result-incorrect { border-left: 8px solid #dc3545; }
+        
+        /* NEW AI FEEDBACK STYLES */
+        .ai-section { margin-top: 20px; }
+        
+        .ai-feedback-box {
+            background-color: #f0f4ff;
+            border: 1px solid #d0e1ff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .ai-feedback-box::before { content: " Analysis"; font-size: 0.8rem; font-weight: bold; color: #0056b3; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        
+        .practice-problem-box {
+            background-color: #fff8e1;
+            border: 1px solid #ffeeba;
+            border-radius: 8px;
+            padding: 15px;
+            position: relative;
+        }
+        .practice-problem-box::before { content: "Try This Now! "; font-size: 0.8rem; font-weight: bold; color: #856404; display: block; margin-bottom: 5px; text-transform: uppercase; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .info-box { background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e9ecef; }
+        .info-label { display: block; font-size: 0.7rem; text-transform: uppercase; color: #6c757d; font-weight: 700; letter-spacing: 0.5px; }
+        .info-value { font-size: 1.2rem; font-weight: bold; color: #212529; }
+        
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 25px; margin-top: 30px; }
+        .chart-box { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; height: 350px; display: flex; flex-direction: column; justify-content: center; }
+        canvas { max-height: 250px; width: 100% !important; }
+
+        .sidebar { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-top: 5px solid #007bff; }
+        .sidebar ul { padding-left: 0; list-style: none; font-size: 0.9rem; }
+        .sidebar li { padding: 8px 10px; background: #f8f9fa; margin-bottom: 8px; border-radius: 5px; border-left: 3px solid #007bff; font-family: 'Courier New', monospace; font-weight: bold; }
+        
+        .simple-box { background-color: #e2e3e5; color: #383d41; padding: 15px; margin-top: 15px; border-radius: 8px; display: none; font-style: italic;}
+        .preview-box { border: 2px dashed #dee2e6; padding: 20px; text-align: center; border-radius: 8px; background: #f8f9fa; cursor: pointer; transition: 0.2s; }
+        .preview-box:hover { border-color: #007bff; background: #fff; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <hgroup>
+            <h1>PhysiVerse Dashboard</h1>
+            <h2>Hybrid AI Assessment & Analytics</h2>
+        </hgroup>
+        <div class="layout-grid">
+            <div>
+                <div class="card">
+                    <h3>1. Solve Problem</h3>
+                    <div class="grid">
+                        <button id="btnImage" onclick="setMode('image')"> Image</button>
+                        <button id="btnText" class="outline" onclick="setMode('text')"> Text</button>
+                    </div>
+                    <form id="solveForm" style="margin-top: 15px;">
+                        <div id="imageInputSection">
+                            <div class="preview-box" onclick="document.getElementById('image').click()">
+                                <span id="uploadText">Click to Upload Physics Problem</span>
+                                <input type="file" id="image" accept="image/*" onchange="previewFile()" style="display:none;">
+                                <img id="imagePreview" style="max-height: 150px; display:none; margin: 10px auto;">
+                            </div>
+                        </div>
+                        <div id="textInputSection" style="display: none;">
+                            <textarea id="questionText" rows="2" placeholder="Example: u=0 m/s, t=5 s, s=100 m"></textarea>
+                        </div>
+                        <label style="margin-top:10px;">Student Answer:</label>
+                        <input type="number" id="student_answer" step="any" required placeholder="Enter your result...">
+                        <button type="submit" id="submitBtn">Analyze Solution</button>
+                    </form>
+                </div>
+
+                <div id="resultSection" class="card" style="display:none;">
+                    <h3 id="resultHeader" style="margin-bottom: 20px;">Analysis Result</h3>
+                    
+                    <div class="info-grid">
+                        <div class="info-box"><span class="info-label">Target Variable</span><span class="info-value" id="targetDisplay"></span></div>
+                        <div class="info-box"><span class="info-label">Concept Identified</span><span class="info-value" id="topicBadge" style="color: #6610f2;"></span></div>
+                    </div>
+
+                    <div class="info-box" style="background: #e7f5ff; border-color: #b8daff; margin-bottom: 15px;">
+                        <span class="info-label" style="color: #004085;">Formula Used</span>
+                        <code id="equationUsed" style="font-size: 1.3rem; color: #0056b3; display:block; margin-top:5px;"></code>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-box" style="border-left: 5px solid #28a745;"><span class="info-label">Correct Answer</span><span class="info-value" id="correctAnswer" style="color: #28a745;"></span></div>
+                        <div class="info-box" style="border-left: 5px solid #007bff;"><span class="info-label">Your Answer</span><span class="info-value" id="userAnswer" style="color: #007bff;"></span></div>
+                    </div>
+
+                    <hr>
+
+                    <div class="ai-section">
+                        <div id="feedbackBox" class="ai-feedback-box">
+                            <p id="aiText" style="margin-bottom:0;"></p>
+                        </div>
+                        <div id="problemBox" class="practice-problem-box" style="display:none;">
+                            <p id="problemText" style="margin-bottom:0; font-family: 'Courier New', monospace;"></p>
+                        </div>
+                    </div>
+
+                    <button class="secondary outline btn-sm" onclick="fetchSimpleExplanation()">Explain like I'm 10</button>
+                    <div id="simpleBox" class="simple-box"><p id="simpleText"></p></div>
+                </div>
+
+                <h3 style="margin-top: 30px;"> Performance Analytics</h3>
+                <div class="chart-grid">
+                    <div class="chart-box"><h5>Success Rate</h5><canvas id="accuracyChart"></canvas></div>
+                    <div class="chart-box"><h5>Error Types</h5><canvas id="errorPieChart"></canvas></div>
+                    <div class="chart-box"><h5>Topic Mastery</h5><canvas id="skillRadar"></canvas></div>
+                </div>
+            </div>
+
+            <div>
+                <div class="sidebar">
+                    <h4>📐 Cheat Sheet</h4>
+                    <ul>
+                        <li>S = ut + ½at²</li><li>v = u + at</li><li>v² - u² = 2as</li><li>F = ma</li><li>F = Gm₁m₂/r²</li>
+                        <li>F = kq₁q₂/r²</li><li>1/f = 1/v + 1/u</li><li>W = mg</li><li>V = IR</li><li>E = V/d</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentMode = 'image';
+        let currentConcept = '';
+        let charts = {}; 
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('imageInputSection').style.display = mode === 'image' ? 'block' : 'none';
+            document.getElementById('textInputSection').style.display = mode === 'text' ? 'block' : 'none';
+            document.getElementById('btnImage').className = mode === 'image' ? '' : 'outline';
+            document.getElementById('btnText').className = mode === 'text' ? '' : 'outline';
+        }
+
+        function previewFile() {
+            const preview = document.getElementById('imagePreview');
+            const file = document.getElementById('image').files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => { 
+                preview.src = reader.result; 
+                preview.style.display = "block"; 
+                document.getElementById('uploadText').style.display = "none";
+            }
+            if (file) reader.readAsDataURL(file);
+        }
+
+        document.getElementById("solveForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById("submitBtn");
+            const resultSection = document.getElementById("resultSection");
+            btn.setAttribute("disabled", "true");
+            btn.innerText = "Analyzing Physics...";
+            resultSection.style.display = "none";
+
+            const formData = new FormData();
+            formData.append("student_answer", document.getElementById("student_answer").value);
+            if (currentMode === 'image') formData.append("image", document.getElementById("image").files[0]);
+            else formData.append("question_text", document.getElementById("questionText").value);
+
+            try {
+                const response = await fetch("http://127.0.0.1:8000/solve", { method: "POST", body: formData });
+                const data = await response.json();
+                if (data.error) alert(data.error);
+                else {
+                    renderResults(data);
+                    updateDashboard(data.stats, data.error_percentage);
+                }
+            } catch (err) { alert("Backend error. Check console."); } 
+            finally { 
+                btn.removeAttribute("disabled"); 
+                btn.innerText = "Analyze Solution";
+            }
+        });
+
+        function renderResults(data) {
+            const section = document.getElementById("resultSection");
+            const isCorrect = data.error_percentage < 2.0;
+            section.className = "card " + (isCorrect ? "result-correct" : "result-incorrect");
+            section.style.display = "block";
+            
+            document.getElementById("resultHeader").innerText = isCorrect ? "✅ Correct!" : "❌ Incorrect Attempt";
+            
+            // Standard Data
+            const targetText = data.target.variable + " (" + data.target.description + ")";
+            document.getElementById("targetDisplay").innerText = targetText;
+            document.getElementById("topicBadge").innerText = data.topic || "General Physics";
+            document.getElementById("equationUsed").innerText = data.equation_used;
+            document.getElementById("correctAnswer").innerText = data.correct_answer;
+            document.getElementById("userAnswer").innerText = data.student_answer;
+
+            // --- NEW: SPLIT AI FEEDBACK ---
+            const fullText = data.explanation || "";
+            const parts = fullText.split("|||"); // Split by the magic separator
+            
+            // Part 1: Feedback
+            document.getElementById("aiText").innerText = parts[0].trim();
+            
+            // Part 2: Problem (if it exists)
+            const problemBox = document.getElementById("problemBox");
+            if (parts.length > 1 && parts[1].trim().length > 0) {
+                document.getElementById("problemText").innerText = parts[1].trim();
+                problemBox.style.display = "block";
+            } else {
+                problemBox.style.display = "none";
+            }
+            
+            currentConcept = data.raw_concept;
+        }
+
+        async function fetchSimpleExplanation() {
+            const box = document.getElementById("simpleBox");
+            const text = document.getElementById("simpleText");
+            try {
+                const response = await fetch("http://127.0.0.1:8000/simplify", {
+                    method: "POST", headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ concept: currentConcept })
+                });
+                const data = await response.json();
+                text.innerText = data.simple_explanation;
+                box.style.display = "block";
+            } catch (err) {}
+        }
+
+        function updateDashboard(stats, currentError) {
+            // Ensure stats exist
+            if (!stats) return;
+            
+            updateChart('accuracyChart', 'doughnut', {
+                labels: ['Correct', 'Incorrect'],
+                datasets: [{ data: [stats.correct_attempts, stats.total_attempts - stats.correct_attempts], backgroundColor: ['#28a745', '#dc3545'] }]
+            });
+            updateChart('errorPieChart', 'pie', {
+                labels: Object.keys(stats.errors),
+                datasets: [{ data: Object.values(stats.errors), backgroundColor: ['#ffc107', '#17a2b8', '#6610f2'] }]
+            });
+            updateChart('skillRadar', 'radar', {
+                labels: Object.keys(stats.topics),
+                datasets: [{ label: 'Mastery', data: Object.values(stats.topics), backgroundColor: 'rgba(54, 162, 235, 0.2)', borderColor: '#36a2eb' }]
+            });
+        }
+
+        function updateChart(id, type, data) {
+            if (charts[id]) charts[id].destroy();
+            charts[id] = new Chart(document.getElementById(id), { type: type, data: data, options: { responsive: true, maintainAspectRatio: false } });
+        }
+        
+        window.onload = function() {
+            updateDashboard({ correct_attempts: 0, total_attempts: 0, errors: {'Calc':1, 'Concept':1, 'Unit':1}, topics: {"Kinematics": 50, "Forces": 50, "Energy": 50, "Optics": 50, "Electricity": 50} }, 0);
+        };
+    </script>
+</body>
+</html>
