@@ -1,280 +1,173 @@
-# =========================
-# CONSTANTS
-# =========================
+"""
+Bind_Values.py
+==============
+Takes a Match (equation + the numbers the student gave) and solves it.
 
-G = 6.67 * 10**-11
-k = 8.99 * 10**9
+Instead of one hand-written binder per equation, every equation is a single
+sympy expression in Unit_Formulas.EQUATIONS and is solved for whichever
+variable is unknown. Adding a new formula = adding one line there.
+"""
+from __future__ import annotations
 
-# =========================
-# SOLVE FUNCTIONS (PURE PHYSICS)
-# =========================
+import math
+import re
 
-solve_for_v_u_at = {
-    "v": lambda v: v["u"] + v["a"] * v["t"],
-    "u": lambda v: v["v"] - v["a"] * v["t"],
-    "a": lambda v: (v["v"] - v["u"]) / v["t"],
-    "t": lambda v: (v["v"] - v["u"]) / v["a"]
-}
+import sympy as sp
 
-solve_for_F_ma = {
-    "F": lambda v: v["m"] * v["a"],
-    "m": lambda v: v["F"] / v["a"],
-    "a": lambda v: v["F"] / v["m"]
-}
+from Unit_Formulas import Equation, Match
 
-solve_for_s_ut_at2 = {
-    "s": lambda v: v["u"] * v["t"] + 0.5 * v["a"] * v["t"]**2,
-    "u": lambda v: (v["s"] - 0.5 * v["a"] * v["t"]**2) / v["t"],
-    "a": lambda v: 2 * (v["s"] - v["u"] * v["t"]) / v["t"]**2,
-    "t": lambda v: (-v["u"] + (v["u"]**2 + 2*v["a"]*v["s"])**0.5) / v["a"]
-}
-
-solve_for_v2_u2_as = {
-    "v": lambda v: (v["u"]**2 + 2*v["a"]*v["s"])**0.5,
-    "u": lambda v: (v["v"]**2 - 2*v["a"]*v["s"])**0.5,
-    "a": lambda v: (v["v"]**2 - v["u"]**2) / (2*v["s"]),
-    "s": lambda v: (v["v"]**2 - v["u"]**2) / (2*v["a"])
-}
-
-solve_for_F_GMm_r2 = {
-    "F": lambda v: G * v["m1"] * v["m2"] / v["r"]**2,
-    "m1": lambda v: v["F"] * v["r"]**2 / (G * v["m2"]),
-    "m2": lambda v: v["F"] * v["r"]**2 / (G * v["m1"]),
-    "r": lambda v: (G * v["m1"] * v["m2"] / v["F"])**0.5
-}
-
-solve_for_F_kq1q2_r2 = {
-    "F": lambda v: k * v["q1"] * v["q2"] / v["r"]**2,
-    "q1": lambda v: v["F"] * v["r"]**2 / (k * v["q2"]),
-    "q2": lambda v: v["F"] * v["r"]**2 / (k * v["q1"]),
-    "r": lambda v: (k * v["q1"] * v["q2"] / v["F"])**0.5
-}
-
-solve_for_e_v_r = {
-    "E": lambda v: v["V"] / v["r"],
-    "V": lambda v: v["E"] * v["r"],
-    "r": lambda v: v["V"] / v["E"]
-}
-
-solve_for_f_v_u = {
-    "f": lambda v: 1 / (1/v["v"] + 1/v["u"]),
-    "v": lambda v: 1 / (1/v["f"] - 1/v["u"]),
-    "u": lambda v: 1 / (1/v["f"] - 1/v["v"])
-}
-
-solve_for_v_i_r = {
-    "V": lambda v: v["I"] * v["R"],
-    "I": lambda v: v["V"] / v["R"],
-    "R": lambda v: v["V"] / v["I"]
-}
-
-# =========================
-# BINDING FUNCTIONS
-# =========================
-
-def bind_v_u_at(values, unknown):
-    vel = values["vel"]
-
-    if unknown == "vel":
-        unknown = "v" if len(vel) == 1 else "u"
-
-    vars_ = {}
-
-    if unknown == "v":
-        vars_["u"] = vel[0]
-        vars_["a"] = values["a"][0]
-        vars_["t"] = values["t"][0]
-        return solve_for_v_u_at["v"](vars_)
-
-    if unknown == "u":
-        vars_["v"] = vel[0]
-        vars_["a"] = values["a"][0]
-        vars_["t"] = values["t"][0]
-        return solve_for_v_u_at["u"](vars_)
-
-    if unknown == "a":
-        vars_["u"], vars_["v"] = vel
-        vars_["t"] = values["t"][0]
-        return solve_for_v_u_at["a"](vars_)
-
-    if unknown == "t":
-        vars_["u"], vars_["v"] = vel
-        vars_["a"] = values["a"][0]
-        return solve_for_v_u_at["t"](vars_)
-
-    raise ValueError("Invalid unknown for v = u + at")
+# kinds that can only be positive in a school-physics problem
+_POSITIVE_KINDS = {"time", "mass", "resistance", "power"}
 
 
-def bind_s_ut_at2(values, unknown):
-    vel = values["vel"]
-    u = vel[0]
-    vars_ = {}
+class EngineError(ValueError):
+    """Raised when a problem is understood but has no physical solution."""
 
-    if unknown == "len":
-        vars_["u"] = u
-        vars_["a"] = values["a"][0]
-        vars_["t"] = values["t"][0]
-        return solve_for_s_ut_at2["s"](vars_)
 
-    if unknown == "u":
-        vars_["s"] = values["len"][0]
-        vars_["a"] = values["a"][0]
-        vars_["t"] = values["t"][0]
-        return solve_for_s_ut_at2["u"](vars_)
+def _symbols(eq: Equation) -> dict:
+    return {name: sp.Symbol(name) for name in eq.vars}
 
-    if unknown == "a":
-        vars_["s"] = values["len"][0]
-        vars_["u"] = u
-        vars_["t"] = values["t"][0]
-        return solve_for_s_ut_at2["a"](vars_)
 
-    if unknown == "t":
-        vars_["s"] = values["len"][0]
-        vars_["u"] = u
-        vars_["a"] = values["a"][0]
-        return solve_for_s_ut_at2["t"](vars_)
+def _parse(expr: str, syms: dict) -> sp.Eq:
+    lhs, rhs = expr.split("=")
+    return sp.Eq(sp.sympify(lhs, locals=syms), sp.sympify(rhs, locals=syms))
 
-    raise ValueError("Invalid unknown for s = ut + 1/2 at^2")
 
-def bind_F_ma(values, unknown):
-    vars_ = {}
+def _numbers(eq: Equation, inputs: dict) -> dict:
+    """symbol -> float, with physical constants filled in."""
+    vals = {sym: q.value for sym, q in inputs.items()}
+    for sym, var in eq.vars.items():
+        if var.const is not None:
+            vals[sym] = var.const
+    return vals
 
-    if unknown == "F":
-        vars_["m"] = values["m"][0]
-        vars_["a"] = values["a"][0]
-        return solve_for_F_ma["F"](vars_)
 
-    if unknown == "m":
-        vars_["F"] = values["F"][0]
-        vars_["a"] = values["a"][0]
-        return solve_for_F_ma["m"](vars_)
+def _solve_numeric(expr: str, eq: Equation, unknown: str, vals: dict) -> list[float]:
+    syms = _symbols(eq)
+    equation = _parse(expr, syms)
+    if syms[unknown] not in equation.free_symbols:
+        return []          # this (wrong) variant does not even contain the unknown
+    sub = {syms[k]: sp.Float(v) for k, v in vals.items() if k != unknown and k in syms and syms[k] in equation.free_symbols}
+    try:
+        roots = sp.solve(equation.subs(sub), syms[unknown])
+    except (NotImplementedError, ZeroDivisionError, ValueError):
+        return []
+    out: list[float] = []
+    for r in roots:
+        try:
+            c = complex(sp.N(r))
+        except (TypeError, ValueError):
+            continue
+        if abs(c.imag) > 1e-9 * max(1.0, abs(c.real)) or not math.isfinite(c.real):
+            continue
+        if not any(math.isclose(c.real, o, rel_tol=1e-9, abs_tol=1e-12) for o in out):
+            out.append(c.real)
+    return out
 
-    if unknown == "a":
-        vars_["F"] = values["F"][0]
-        vars_["m"] = values["m"][0]
-        return solve_for_F_ma["a"](vars_)
 
-    raise ValueError("Invalid unknown for F = ma")
-
-def bind_v2_u2_as(values, unknown):
-    vel = values["vel"]
-    vars_ = {}
-
-    if unknown == "vel":
-        if len(vel) == 1:
-            vars_["u"] = vel[0]
-            vars_["a"] = values["a"][0]
-            vars_["s"] = values["len"][0]
-            return solve_for_v2_u2_as["v"](vars_)
-        else:
-            vars_["v"] = vel[0]
-            vars_["a"] = values["a"][0]
-            vars_["s"] = values["len"][0]
-            return solve_for_v2_u2_as["u"](vars_)
-
-    if unknown == "a":
-        vars_["u"], vars_["v"] = vel
-        vars_["s"] = values["len"][0]
-        return solve_for_v2_u2_as["a"](vars_)
-
-    if unknown == "len":
-        vars_["u"], vars_["v"] = vel
-        vars_["a"] = values["a"][0]
-        return solve_for_v2_u2_as["s"](vars_)
-
-    raise ValueError("Invalid unknown for v^2 = u^2 + 2as")
-
-def bind_F_GMm_r2(values, unknown):
-    vars_ = {
-        "m1": values["m"][0],
-        "m2": values["m"][1],
-        "r": values["len"][0]
-    }
-    return solve_for_F_GMm_r2[unknown](vars_)
-
-def bind_F_kq1q2_r2(values, unknown):
-    vars_ = {
-        "q1": values["q"][0],
-        "q2": values["q"][1],
-        "r": values["len"][0]
-    }
-    return solve_for_F_kq1q2_r2[unknown](vars_)
-
-def bind_e_v_r(values, unknown):
-    vars_ = {}
-
-    if unknown == "E":
-        vars_["V"] = values["V"][0]
-        vars_["r"] = values["r"][0]
-        return solve_for_e_v_r["E"](vars_)
-
-    if unknown == "V":
-        vars_["E"] = values["E"][0]
-        vars_["r"] = values["r"][0]
-        return solve_for_e_v_r["V"](vars_)
-
-    if unknown == "r":
-        vars_["V"] = values["V"][0]
-        vars_["E"] = values["E"][0]
-        return solve_for_e_v_r["r"](vars_)
-
-    raise ValueError("Invalid unknown for E = V / r")
-
-def bind_f_v_u(values, unknown):
-    lens = values["len"]
-    vars_ = {}
-
-    if unknown == "f":
-        vars_["u"], vars_["v"] = lens
-    elif unknown == "u":
-        vars_["f"], vars_["v"] = lens
-    elif unknown == "v":
-        vars_["f"], vars_["u"] = lens
+def _pick(kind: str, roots: list[float]) -> tuple[float, list[float]]:
+    """Choose the physically sensible root; return (chosen, the others)."""
+    if not roots:
+        raise EngineError("These numbers have no real solution - check the values and units.")
+    positive = [r for r in roots if r > 0]
+    if kind in _POSITIVE_KINDS or (positive and len(roots) > 1):
+        pool = positive or roots
+        if kind in _POSITIVE_KINDS and not positive:
+            raise EngineError("These numbers give a negative "
+                              f"{kind}, which is not physical - re-check the problem.")
+        chosen = min(pool)
     else:
-        raise ValueError("Invalid unknown for optics equation")
+        chosen = roots[0]
+    return chosen, [r for r in roots if r != chosen]
 
-    return solve_for_f_v_u[unknown](vars_)
 
-def bind_v_i_r(values, unknown):
-    vars_ = {}
+def solve_match(match: Match) -> tuple[float, list[float]]:
+    """Solve a Match. Returns (answer in SI, other valid roots in SI)."""
+    eq, unknown = match.equation, match.unknown
+    vals = _numbers(eq, match.inputs)
+    try:
+        roots = _solve_numeric(eq.expr, eq, unknown, vals)
+    except ZeroDivisionError:
+        raise EngineError("Division by zero - one of the values is 0 where it cannot be.")
+    return _pick(match.unknown_var.kind, roots)
 
-    if unknown == "V":
-        vars_["I"] = values["I"][0]
-        vars_["R"] = values["R"][0]
-        return solve_for_v_i_r["V"](vars_)
 
-    if unknown == "i":
-        vars_["V"] = values["V"][0]
-        vars_["R"] = values["R"][0]
-        return solve_for_v_i_r["I"](vars_)
+# Kept for backwards compatibility with the old API name.
+def solve_equation(match: Match) -> float:
+    return solve_match(match)[0]
 
-    if unknown == "r":
-        vars_["V"] = values["V"][0]
-        vars_["I"] = values["I"][0]
-        return solve_for_v_i_r["R"](vars_)
 
-    raise ValueError("Invalid unknown for V = I R")
+def mistake_values(match: Match) -> list[tuple[str, str, float]]:
+    """
+    What would the student get if they used a *wrong* version of the formula?
+    Returns [(explanation, error_type, value_in_SI)] for every known slip of the
+    equation that can be evaluated with these numbers.
+    """
+    eq, unknown = match.equation, match.unknown
+    vals = _numbers(eq, match.inputs)
+    out = []
+    for label, etype, wrong in eq.mistakes:
+        try:
+            roots = _solve_numeric(wrong, eq, unknown, vals)
+        except ZeroDivisionError:
+            continue
+        for r in roots:
+            out.append((label, etype, r))
+    return out
 
-# =========================
-# SOLVER REGISTRY
-# =========================
 
-SOLVER_REGISTRY = {
-    "v = u + at": bind_v_u_at,
-    "s = ut + 1/2 at^2": bind_s_ut_at2,
-    "v^2 - u^2 = 2as": bind_v2_u2_as,
-    "F = ma": bind_F_ma,
-    "F = G M m / r^2": bind_F_GMm_r2,
-    "F = k q1 q2 / r^2": bind_F_kq1q2_r2,
-    "1/f = 1/v + 1/u": bind_f_v_u,
-    "V = I R": bind_v_i_r
-}
+# ---------------------------------------------------------------- worked solution
+_PRETTY = [(r"\*\*2", "²"), (r"\*\*3", "³"), (r"\*\*\(1/2\)", "^½"), (r"\*", "·")]
 
-# =========================
-# PUBLIC ENTRY POINT
-# =========================
 
-def solve_equation(equation_name, values, unknown):
-    if equation_name not in SOLVER_REGISTRY:
-        raise ValueError(f"No solver registered for {equation_name}")
-    return SOLVER_REGISTRY[equation_name](values, unknown)
+def _pretty(text: str) -> str:
+    text = re.sub(r"sqrt\(", "√(", text)
+    for pat, rep in _PRETTY:
+        text = re.sub(pat, rep, text)
+    return text.replace("_o", "")
+
+
+def _num(x: float) -> str:
+    if x == 0:
+        return "0"
+    if abs(x) >= 1e5 or abs(x) < 1e-3:
+        return f"{x:.3g}"
+    return f"{x:.4g}"
+
+
+def working(match: Match, answer_si: float, answer_text: str = "") -> list[str]:
+    """Short worked solution: rearranged formula, substitution, result."""
+    eq, unknown = match.equation, match.unknown
+    syms = _symbols(eq)
+    vals = _numbers(eq, match.inputs)
+    try:
+        sols = sp.solve(_parse(eq.expr, syms), syms[unknown])
+    except (NotImplementedError, ValueError):
+        return []
+    best, best_gap = None, None
+    for s in sols:
+        try:
+            v = complex(sp.N(s.subs({syms[k]: sp.Float(x) for k, x in vals.items() if k != unknown})))
+        except (TypeError, ValueError):
+            continue
+        gap = abs(v - answer_si)
+        if best is None or gap < best_gap:
+            best, best_gap = s, gap
+    if best is None:
+        return []
+    shown = unknown.replace("_o", "")
+    sym_text = _pretty(sp.sstr(best))
+    # Swap each symbol for a symbol *named* like its number, so sympy prints the
+    # formula's shape without evaluating it: 2*(100 - 5*0)/5**2
+    swap = {}
+    for k, x in vals.items():
+        if k != unknown and syms[k] in best.free_symbols:
+            text = _num(x)
+            swap[syms[k]] = sp.Symbol(f"({text})" if x < 0 else text)
+    num_text = _pretty(sp.sstr(best.xreplace(swap)))
+    lines = [f"Use {eq.name}",
+             f"Rearrange for {shown}:  {shown} = {sym_text}",
+             f"Substitute (SI units):  {shown} = {num_text}"]
+    if answer_text:
+        lines.append(f"So {shown} = {answer_text}")
+    return lines

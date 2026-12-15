@@ -1,28 +1,15 @@
 # ---- Web backend ----
-fastapi
-uvicorn
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9      # needed for form/file uploads
 
-# ---- Image processing & OCR ----
-opencv-python
-pillow
-pytesseract
+# ---- Physics engine ----
+sympy>=1.12
+numpy>=1.26
 
-# ---- Data & math ----
-numpy
+# ---- Image reading (photo of a problem -> text) ----
+opencv-python-headless>=4.9  # headless only; do NOT also install opencv-python
+easyocr>=1.7                 # pulls in PyTorch (large download, first run fetches models)
 
-# ---- Google Cloud (BigQuery logging) ----
-google-cloud-bigquery
-google-auth
-
-# ---- AI / LLM API (Gemini) ----
-google-generativeai
-
-# ---- Utilities ----
-python-multipart
-
-
-pint
-easyocr
-opencv-python-headless
-
-
+# ---- Config ----
+python-dotenv>=1.0

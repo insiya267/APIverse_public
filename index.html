@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,102 +7,172 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { padding-top: 2rem; background-color: #f4f4f9; }
-        .container { max-width: 1200px; }
-        .layout-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 20px; align-items: start; }
-        
-        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin-bottom: 20px; border: none; }
-        .result-correct { border-left: 8px solid #28a745; }
-        .result-incorrect { border-left: 8px solid #dc3545; }
-        
-        /* NEW AI FEEDBACK STYLES */
-        .ai-section { margin-top: 20px; }
-        
-        .ai-feedback-box {
-            background-color: #f0f4ff;
-            border: 1px solid #d0e1ff;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 15px;
-            position: relative;
+        :root {
+            --bg: #f5f6fb; --card: #ffffff; --ink: #1b1f3b; --muted: #6b7190; --line: #e6e8f2;
+            --brand: #5b5ef4; --brand-2: #8b5cf6; --brand-soft: #eeefff;
+            --ok: #16a34a; --ok-soft: #e8f8ee; --bad: #e11d48; --bad-soft: #fff0f3;
+            --warn: #f59e0b; --warn-soft: #fff7e0; --radius: 16px;
+            --shadow: 0 1px 2px rgba(27,31,59,.04), 0 8px 24px rgba(27,31,59,.06);
         }
-        .ai-feedback-box::before { content: " Analysis"; font-size: 0.8rem; font-weight: bold; color: #0056b3; display: block; margin-bottom: 5px; text-transform: uppercase; }
-        
-        .practice-problem-box {
-            background-color: #fff8e1;
-            border: 1px solid #ffeeba;
-            border-radius: 8px;
-            padding: 15px;
-            position: relative;
-        }
-        .practice-problem-box::before { content: "Try This Now! "; font-size: 0.8rem; font-weight: bold; color: #856404; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        * { box-sizing: border-box; }
+        body { background: var(--bg); color: var(--ink); padding: 0; }
+        h1, h2, h3, h4, h5 { color: var(--ink); }
+        .container { max-width: 1200px; padding: 0 20px 48px; }
 
-        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
-        .info-box { background: #f8f9fa; padding: 12px; border-radius: 8px; border: 1px solid #e9ecef; }
-        .info-label { display: block; font-size: 0.7rem; text-transform: uppercase; color: #6c757d; font-weight: 700; letter-spacing: 0.5px; }
-        .info-value { font-size: 1.2rem; font-weight: bold; color: #212529; }
-        
-        .chart-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 25px; margin-top: 30px; }
-        .chart-box { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; height: 350px; display: flex; flex-direction: column; justify-content: center; }
-        canvas { max-height: 250px; width: 100% !important; }
+        /* ---- header ---- */
+        .topbar { background: linear-gradient(120deg, var(--brand), var(--brand-2)); color: #fff; padding: 28px 0 64px; margin-bottom: -40px; }
+        .topbar .container { padding-bottom: 0; display: flex; align-items: center; gap: 16px; }
+        .logo { width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 1.6rem; flex: none; }
+        .topbar h1 { color: #fff; font-size: 1.7rem; margin: 0; line-height: 1.15; }
+        .topbar p { color: rgba(255,255,255,.82); margin: 2px 0 0; font-size: .95rem; }
 
-        .sidebar { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-top: 5px solid #007bff; }
-        .sidebar ul { padding-left: 0; list-style: none; font-size: 0.9rem; }
-        .sidebar li { padding: 8px 10px; background: #f8f9fa; margin-bottom: 8px; border-radius: 5px; border-left: 3px solid #007bff; font-family: 'Courier New', monospace; font-weight: bold; }
-        
-        .simple-box { background-color: #e2e3e5; color: #383d41; padding: 15px; margin-top: 15px; border-radius: 8px; display: none; font-style: italic;}
-        .preview-box { border: 2px dashed #dee2e6; padding: 20px; text-align: center; border-radius: 8px; background: #f8f9fa; cursor: pointer; transition: 0.2s; }
-        .preview-box:hover { border-color: #007bff; background: #fff; }
+        /* ---- layout ---- */
+        .layout-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 24px; align-items: start; }
+        @media (max-width: 900px) { .layout-grid, .chart-grid { grid-template-columns: 1fr !important; } .sidebar { position: static !important; } }
+
+        .card { background: var(--card); padding: 24px; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 24px; border: 1px solid var(--line); }
+        .card h3 { font-size: 1.15rem; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+        .step { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: .85rem; font-weight: 700; display: inline-grid; place-items: center; }
+        .result-correct { border-left: 6px solid var(--ok); }
+        .result-incorrect { border-left: 6px solid var(--bad); }
+
+        /* ---- mode toggle ---- */
+        .seg { display: inline-flex; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+        .seg button { margin: 0; width: auto; border: 0; background: transparent; color: var(--muted); padding: 8px 22px; border-radius: 9px; font-weight: 600; font-size: .95rem; box-shadow: none; }
+        .seg button.active { background: #fff; color: var(--brand); box-shadow: 0 1px 4px rgba(27,31,59,.12); }
+
+        /* ---- form ---- */
+        input, textarea { background: #fff !important; border-radius: 10px; }
+        input:focus, textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(91,94,244,.18) !important; }
+        label { font-weight: 600; color: var(--ink); }
+        label small { font-weight: 400; color: var(--muted); }
+        #submitBtn { background: linear-gradient(120deg, var(--brand), var(--brand-2)); border: 0; border-radius: 12px; font-weight: 700; margin-bottom: 0; }
+        #submitBtn:hover { filter: brightness(1.06); }
+        #submitBtn:focus { box-shadow: 0 0 0 3px rgba(91,94,244,.3); }
+
+        .preview-box { border: 2px dashed #c9cdf5; padding: 28px 20px; text-align: center; border-radius: 14px; background: var(--brand-soft); cursor: pointer; transition: .2s; color: var(--muted); }
+        .preview-box:hover, .preview-box.drag { border-color: var(--brand); background: #e4e5ff; }
+        .preview-box .big { font-size: 2rem; display: block; line-height: 1; margin-bottom: 6px; }
+        .preview-box strong { color: var(--brand); }
+        #imagePreview { border-radius: 10px; box-shadow: var(--shadow); }
+
+        /* ---- result ---- */
+        .result-title { display: flex; align-items: center; gap: 12px; margin-bottom: 20px !important; font-size: 1.35rem !important; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+        @media (max-width: 560px) { .info-grid { grid-template-columns: 1fr; } }
+        .info-box { background: #f8f9fd; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
+        .info-label { display: block; font-size: .7rem; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: .06em; margin-bottom: 2px; }
+        .info-value { font-size: 1.2rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+        .formula-box { background: var(--brand-soft); border-color: #d9dbff; margin-bottom: 14px; }
+        .formula-box .info-label { color: var(--brand); }
+        .formula-box code { font-size: 1.3rem; color: var(--ink); display: block; margin-top: 4px; background: none; padding: 0; }
+        .ans-ok { border-left: 5px solid var(--ok) !important; } .ans-ok .info-value { color: var(--ok); }
+        .ans-you { border-left: 5px solid var(--brand) !important; } .ans-you .info-value { color: var(--brand); }
+
+        .why-box { background: var(--bad-soft); border: 1px solid #fecdd6; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; color: #7f1d33; }
+        .why-box strong { color: var(--bad); }
+        .note { font-size: .88rem; color: var(--muted); margin: 0 0 12px; }
+
+        .ai-section { margin-top: 20px; display: grid; gap: 14px; }
+        .ai-feedback-box { background: var(--brand-soft); border: 1px solid #d9dbff; border-radius: 12px; padding: 16px; }
+        .practice-problem-box { background: var(--warn-soft); border: 1px solid #fde7a8; border-radius: 12px; padding: 16px; }
+        .ai-feedback-box::before, .practice-problem-box::before { font-size: .72rem; font-weight: 700; display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+        .ai-feedback-box::before { content: "💡 Analysis"; color: var(--brand); }
+        .practice-problem-box::before { content: "🎯 Try this now"; color: #a16207; }
+        .simple-box { background: #f1f2f9; color: #3b4060; padding: 16px; margin-top: 14px; border-radius: 12px; display: none; font-style: italic; }
+
+        .working { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: .9rem; background: #f8f9fd; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 0; white-space: pre-wrap; }
+        details { margin-bottom: 12px; }
+        details summary { font-weight: 600; color: var(--brand); cursor: pointer; }
+        .read-list { font-size: .88rem; color: #4a5070; margin: 8px 0 0; padding-left: 20px; }
+        hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+        .btn-sm { width: auto; padding: 8px 18px; font-size: .9rem; border-radius: 10px; margin: 18px 0 0; }
+        .ghost { color: var(--brand); border-color: var(--brand); }
+
+        /* ---- charts ---- */
+        .section-title { margin: 8px 0 14px; font-size: 1.15rem; }
+        .chart-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+        .chart-box { background: var(--card); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); text-align: center; height: 320px; display: flex; flex-direction: column; }
+        .chart-box h5 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 12px; }
+        .chart-wrap { position: relative; flex: 1; min-height: 0; }
+        canvas { max-height: 100%; width: 100% !important; }
+
+        /* ---- sidebar ---- */
+        .sidebar { background: var(--card); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); position: sticky; top: 16px; }
+        .sidebar h4 { font-size: 1rem; margin-bottom: 12px; }
+        .sidebar ul { padding-left: 0; list-style: none; font-size: .9rem; margin: 0; max-height: 70vh; overflow-y: auto; }
+        .sidebar li { list-style: none; padding: 9px 12px; background: #f8f9fd; margin-bottom: 8px; border-radius: 10px; border-left: 3px solid var(--brand); font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+        .sidebar li small { display: block; font-weight: 500; color: var(--muted); font-family: system-ui, sans-serif; font-size: .75rem; margin-top: 2px; }
     </style>
 </head>
 <body>
+    <header class="topbar">
+        <div class="container">
+            <div class="logo" aria-hidden="true">⚛️</div>
+            <div>
+                <h1>PhysiVerse</h1>
+                <p>Find out <em>why</em> an answer is wrong - not just that it is</p>
+            </div>
+        </div>
+    </header>
     <main class="container">
-        <hgroup>
-            <h1>PhysiVerse Dashboard</h1>
-            <h2>Hybrid AI Assessment & Analytics</h2>
-        </hgroup>
         <div class="layout-grid">
             <div>
                 <div class="card">
-                    <h3>1. Solve Problem</h3>
-                    <div class="grid">
-                        <button id="btnImage" onclick="setMode('image')"> Image</button>
-                        <button id="btnText" class="outline" onclick="setMode('text')"> Text</button>
+                    <h3><span class="step">1</span> Solve a problem</h3>
+                    <div class="seg" role="group" aria-label="Input type">
+                        <button type="button" id="btnImage" class="active" aria-pressed="true" onclick="setMode('image')">📷 Photo</button>
+                        <button type="button" id="btnText" aria-pressed="false" onclick="setMode('text')">⌨️ Type it</button>
                     </div>
-                    <form id="solveForm" style="margin-top: 15px;">
+                    <form id="solveForm">
                         <div id="imageInputSection">
-                            <div class="preview-box" onclick="document.getElementById('image').click()">
-                                <span id="uploadText">Click to Upload Physics Problem</span>
+                            <div class="preview-box" id="dropZone" onclick="document.getElementById('image').click()">
+                                <span id="uploadText"><span class="big">📄</span><strong>Click to upload</strong> or drop a photo of the problem here</span>
                                 <input type="file" id="image" accept="image/*" onchange="previewFile()" style="display:none;">
-                                <img id="imagePreview" style="max-height: 150px; display:none; margin: 10px auto;">
+                                <img id="imagePreview" alt="Preview of the uploaded problem" style="max-height: 150px; display:none; margin: 10px auto;">
                             </div>
                         </div>
                         <div id="textInputSection" style="display: none;">
-                            <textarea id="questionText" rows="2" placeholder="Example: u=0 m/s, t=5 s, s=100 m"></textarea>
+                            <textarea id="questionText" rows="3" placeholder="Example: A car starts from rest and accelerates at 2 m/s^2 for 5 s. Find the final velocity.   (or just: u=0 m/s, t=5 s, s=100 m)"></textarea>
                         </div>
-                        <label style="margin-top:10px;">Student Answer:</label>
-                        <input type="number" id="student_answer" step="any" required placeholder="Enter your result...">
-                        <button type="submit" id="submitBtn">Analyze Solution</button>
+                        <label for="student_answer" style="margin-top:14px;">Your answer <small>(SI units unless the problem uses another unit)</small></label>
+                        <input type="number" id="student_answer" step="any" required placeholder="e.g. 10">
+                        <button type="submit" id="submitBtn">Check my answer</button>
                     </form>
                 </div>
 
+                <div id="errorSection" class="card result-incorrect" style="display:none;" role="alert">
+                    <h3 style="margin-bottom: 8px;">Hmm, I couldn't solve that</h3>
+                    <p id="errorText" style="margin-bottom: 8px;"></p>
+                    <div id="errorRead"></div>
+                </div>
+
                 <div id="resultSection" class="card" style="display:none;">
-                    <h3 id="resultHeader" style="margin-bottom: 20px;">Analysis Result</h3>
-                    
-                    <div class="info-grid">
-                        <div class="info-box"><span class="info-label">Target Variable</span><span class="info-value" id="targetDisplay"></span></div>
-                        <div class="info-box"><span class="info-label">Concept Identified</span><span class="info-value" id="topicBadge" style="color: #6610f2;"></span></div>
-                    </div>
-
-                    <div class="info-box" style="background: #e7f5ff; border-color: #b8daff; margin-bottom: 15px;">
-                        <span class="info-label" style="color: #004085;">Formula Used</span>
-                        <code id="equationUsed" style="font-size: 1.3rem; color: #0056b3; display:block; margin-top:5px;"></code>
-                    </div>
+                    <h3 id="resultHeader" class="result-title">Analysis Result</h3>
 
                     <div class="info-grid">
-                        <div class="info-box" style="border-left: 5px solid #28a745;"><span class="info-label">Correct Answer</span><span class="info-value" id="correctAnswer" style="color: #28a745;"></span></div>
-                        <div class="info-box" style="border-left: 5px solid #007bff;"><span class="info-label">Your Answer</span><span class="info-value" id="userAnswer" style="color: #007bff;"></span></div>
+                        <div class="info-box"><span class="info-label">Finding</span><span class="info-value" id="targetDisplay"></span></div>
+                        <div class="info-box"><span class="info-label">Concept</span><span class="info-value" id="topicBadge" style="color: var(--brand-2);"></span></div>
                     </div>
+
+                    <p id="noteText" class="note" style="display:none;"></p>
+
+                    <div class="info-box formula-box">
+                        <span class="info-label">Formula used</span>
+                        <code id="equationUsed"></code>
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-box ans-ok"><span class="info-label">Correct answer</span><span class="info-value" id="correctAnswer"></span></div>
+                        <div class="info-box ans-you"><span class="info-label">Your answer</span><span class="info-value" id="userAnswer"></span></div>
+                    </div>
+
+                    <div id="whyBox" class="why-box" style="display:none;">
+                        <strong id="whyType"></strong><span id="whyText"></span>
+                    </div>
+
+                    <details id="workingBox"><summary>Worked solution</summary><pre id="workingText" class="working"></pre></details>
+                    <details id="readBox"><summary>What I read from your problem</summary><div id="readList"></div></details>
 
                     <hr>
 
@@ -111,27 +181,28 @@
                             <p id="aiText" style="margin-bottom:0;"></p>
                         </div>
                         <div id="problemBox" class="practice-problem-box" style="display:none;">
-                            <p id="problemText" style="margin-bottom:0; font-family: 'Courier New', monospace;"></p>
+                            <p id="problemText" style="margin-bottom:8px; font-family: 'Courier New', monospace;"></p>
+                            <details style="margin:0;"><summary>Show answer</summary><strong id="practiceAnswer"></strong></details>
                         </div>
                     </div>
 
-                    <button class="secondary outline btn-sm" onclick="fetchSimpleExplanation()">Explain like I'm 10</button>
-                    <div id="simpleBox" class="simple-box"><p id="simpleText"></p></div>
+                    <button type="button" class="outline btn-sm ghost" onclick="fetchSimpleExplanation()">🧒 Explain like I'm 10</button>
+                    <div id="simpleBox" class="simple-box"><p id="simpleText" style="margin:0;"></p></div>
                 </div>
 
-                <h3 style="margin-top: 30px;"> Performance Analytics</h3>
+                <h3 class="section-title">📊 Your progress</h3>
                 <div class="chart-grid">
-                    <div class="chart-box"><h5>Success Rate</h5><canvas id="accuracyChart"></canvas></div>
-                    <div class="chart-box"><h5>Error Types</h5><canvas id="errorPieChart"></canvas></div>
-                    <div class="chart-box"><h5>Topic Mastery</h5><canvas id="skillRadar"></canvas></div>
+                    <div class="chart-box"><h5>Success rate</h5><div class="chart-wrap"><canvas id="accuracyChart" role="img" aria-label="Success rate chart"></canvas></div></div>
+                    <div class="chart-box"><h5>Error types</h5><div class="chart-wrap"><canvas id="errorPieChart" role="img" aria-label="Error types chart"></canvas></div></div>
+                    <div class="chart-box"><h5>Topic mastery</h5><div class="chart-wrap"><canvas id="skillRadar" role="img" aria-label="Topic mastery radar chart"></canvas></div></div>
                 </div>
             </div>
 
             <div>
                 <div class="sidebar">
-                    <h4>📐 Cheat Sheet</h4>
-                    <ul>
-                        <li>S = ut + ½at²</li><li>v = u + at</li><li>v² - u² = 2as</li><li>F = ma</li><li>F = Gm₁m₂/r²</li>
+                    <h4>📐 Cheat sheet</h4>
+                    <ul id="cheatSheet">
+                        <li>S = ut + ½at²</li><li>v = u + at</li><li>v² − u² = 2as</li><li>F = ma</li><li>F = Gm₁m₂/r²</li>
                         <li>F = kq₁q₂/r²</li><li>1/f = 1/v + 1/u</li><li>W = mg</li><li>V = IR</li><li>E = V/d</li>
                     </ul>
                 </div>
@@ -140,133 +211,232 @@
     </main>
 
     <script>
+        // Same server serves this page -> relative URLs. Opening the file directly still works.
+        const API = location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+        const ERROR_COLORS = { 'Calculation Error': '#f59e0b', 'Unit Error': '#06b6d4', 'Conceptual Error': '#8b5cf6' };
+
         let currentMode = 'image';
         let currentConcept = '';
-        let charts = {}; 
+        let currentKind = '';
+        let charts = {};
+
+        // One id per browser, so each student gets their own analytics.
+        const studentId = (() => {
+            try {
+                let id = localStorage.getItem('apiverse_student_id');
+                if (!id) { id = 's' + Math.random().toString(36).slice(2, 10); localStorage.setItem('apiverse_student_id', id); }
+                return id;
+            } catch (e) { return 'default'; }
+        })();
+
+        const $ = (id) => document.getElementById(id);
 
         function setMode(mode) {
             currentMode = mode;
-            document.getElementById('imageInputSection').style.display = mode === 'image' ? 'block' : 'none';
-            document.getElementById('textInputSection').style.display = mode === 'text' ? 'block' : 'none';
-            document.getElementById('btnImage').className = mode === 'image' ? '' : 'outline';
-            document.getElementById('btnText').className = mode === 'text' ? '' : 'outline';
+            $('imageInputSection').style.display = mode === 'image' ? 'block' : 'none';
+            $('textInputSection').style.display = mode === 'text' ? 'block' : 'none';
+            $('btnImage').classList.toggle('active', mode === 'image');
+            $('btnText').classList.toggle('active', mode === 'text');
+            $('btnImage').setAttribute('aria-pressed', mode === 'image');
+            $('btnText').setAttribute('aria-pressed', mode === 'text');
         }
 
         function previewFile() {
-            const preview = document.getElementById('imagePreview');
-            const file = document.getElementById('image').files[0];
+            const preview = $('imagePreview');
+            const file = $('image').files[0];
+            if (!file) return;
             const reader = new FileReader();
-            reader.onloadend = () => { 
-                preview.src = reader.result; 
-                preview.style.display = "block"; 
-                document.getElementById('uploadText').style.display = "none";
-            }
-            if (file) reader.readAsDataURL(file);
+            reader.onloadend = () => {
+                preview.src = reader.result;
+                preview.style.display = 'block';
+                $('uploadText').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
         }
 
-        document.getElementById("solveForm").addEventListener("submit", async function (e) {
+        function listInto(el, items) {
+            el.textContent = '';
+            if (!items || !items.length) return;
+            const ul = document.createElement('ul');
+            ul.className = 'read-list';
+            items.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+            el.appendChild(ul);
+        }
+
+        function showError(message, understood) {
+            $('resultSection').style.display = 'none';
+            $('errorText').textContent = message;
+            listInto($('errorRead'), understood && understood.length ? ['What I read:'].concat(understood) : []);
+            $('errorSection').style.display = 'block';
+            $('errorSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        $('solveForm').addEventListener('submit', async function (e) {
             e.preventDefault();
-            const btn = document.getElementById("submitBtn");
-            const resultSection = document.getElementById("resultSection");
-            btn.setAttribute("disabled", "true");
-            btn.innerText = "Analyzing Physics...";
-            resultSection.style.display = "none";
+            const btn = $('submitBtn');
+            $('errorSection').style.display = 'none';
 
             const formData = new FormData();
-            formData.append("student_answer", document.getElementById("student_answer").value);
-            if (currentMode === 'image') formData.append("image", document.getElementById("image").files[0]);
-            else formData.append("question_text", document.getElementById("questionText").value);
+            formData.append('student_answer', $('student_answer').value);
+            formData.append('student_id', studentId);
+            if (currentMode === 'image') {
+                const file = $('image').files[0];
+                if (!file) return showError('Please choose an image of the problem first (or switch to Text).');
+                formData.append('image', file);
+            } else {
+                const text = $('questionText').value.trim();
+                if (!text) return showError('Please type the problem first (or switch to Image).');
+                formData.append('question_text', text);
+            }
 
+            btn.setAttribute('disabled', 'true');
+            btn.setAttribute('aria-busy', 'true');
+            btn.innerText = 'Working it out...';
             try {
-                const response = await fetch("http://127.0.0.1:8000/solve", { method: "POST", body: formData });
+                const response = await fetch(API + '/solve', { method: 'POST', body: formData });
                 const data = await response.json();
-                if (data.error) alert(data.error);
-                else {
+                if (!response.ok || data.error) {
+                    showError(data.error || 'Something went wrong.', data.understood);
+                } else {
                     renderResults(data);
-                    updateDashboard(data.stats, data.error_percentage);
+                    updateDashboard(data.stats);
+                    $('resultSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 }
-            } catch (err) { alert("Backend error. Check console."); } 
-            finally { 
-                btn.removeAttribute("disabled"); 
-                btn.innerText = "Analyze Solution";
+            } catch (err) {
+                showError('Could not reach the backend. Is the server running? (uvicorn main:app)');
+            } finally {
+                btn.removeAttribute('disabled');
+                btn.removeAttribute('aria-busy');
+                btn.innerText = 'Check my answer';
             }
         });
 
         function renderResults(data) {
-            const section = document.getElementById("resultSection");
-            const isCorrect = data.error_percentage < 2.0;
-            section.className = "card " + (isCorrect ? "result-correct" : "result-incorrect");
-            section.style.display = "block";
-            
-            document.getElementById("resultHeader").innerText = isCorrect ? "✅ Correct!" : "❌ Incorrect Attempt";
-            
-            // Standard Data
-            const targetText = data.target.variable + " (" + data.target.description + ")";
-            document.getElementById("targetDisplay").innerText = targetText;
-            document.getElementById("topicBadge").innerText = data.topic || "General Physics";
-            document.getElementById("equationUsed").innerText = data.equation_used;
-            document.getElementById("correctAnswer").innerText = data.correct_answer;
-            document.getElementById("userAnswer").innerText = data.student_answer;
+            const section = $('resultSection');
+            section.className = 'card ' + (data.is_correct ? 'result-correct' : 'result-incorrect');
+            section.style.display = 'block';
+            $('simpleBox').style.display = 'none';
 
-            // --- NEW: SPLIT AI FEEDBACK ---
-            const fullText = data.explanation || "";
-            const parts = fullText.split("|||"); // Split by the magic separator
-            
-            // Part 1: Feedback
-            document.getElementById("aiText").innerText = parts[0].trim();
-            
-            // Part 2: Problem (if it exists)
-            const problemBox = document.getElementById("problemBox");
-            if (parts.length > 1 && parts[1].trim().length > 0) {
-                document.getElementById("problemText").innerText = parts[1].trim();
-                problemBox.style.display = "block";
-            } else {
-                problemBox.style.display = "none";
-            }
-            
-            currentConcept = data.raw_concept;
+            $('resultHeader').innerText = data.is_correct ? '✅ Correct!' : '❌ Not quite - let\'s see why';
+            $('targetDisplay').innerText = data.target.variable + ' (' + data.target.description + ')';
+            $('topicBadge').innerText = data.topic || 'General Physics';
+            $('equationUsed').innerText = data.equation_used;
+            const unit = data.answer_unit ? ' ' + data.answer_unit : '';
+            $('correctAnswer').innerText = data.correct_answer + unit;
+            $('userAnswer').innerText = data.student_answer + unit;
+
+            const note = $('noteText');
+            note.style.display = data.note ? 'block' : 'none';
+            note.innerText = data.note || '';
+
+            const why = $('whyBox');
+            if (!data.is_correct && data.diagnosis) {
+                $('whyType').innerText = data.error_type + ': ';
+                $('whyText').innerText = data.diagnosis;
+                why.style.display = 'block';
+            } else { why.style.display = 'none'; }
+
+            $('workingText').textContent = (data.working || []).join('\n');
+            $('workingBox').style.display = (data.working || []).length ? 'block' : 'none';
+            listInto($('readList'), data.understood);
+            $('readBox').style.display = (data.understood || []).length ? 'block' : 'none';
+            const guessed = (data.understood || []).some(l => l.startsWith('⚠'));
+            $('readBox').open = guessed || (!data.is_correct && !!data.ocr_text);   // show what OCR read when it matters
+
+            $('aiText').innerText = (data.feedback || (data.explanation || '').split('|||')[0] || '').trim();
+            const problemBox = $('problemBox');
+            if (data.practice && data.practice.problem) {
+                $('problemText').innerText = data.practice.problem;
+                $('practiceAnswer').innerText = data.practice.answer + (data.practice.unit ? ' ' + data.practice.unit : '');
+                problemBox.style.display = 'block';
+            } else { problemBox.style.display = 'none'; }
+
+            currentConcept = data.raw_concept || '';
+            currentKind = data.concept_kind || '';
         }
 
         async function fetchSimpleExplanation() {
-            const box = document.getElementById("simpleBox");
-            const text = document.getElementById("simpleText");
+            const box = $('simpleBox');
             try {
-                const response = await fetch("http://127.0.0.1:8000/simplify", {
-                    method: "POST", headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ concept: currentConcept })
+                const response = await fetch(API + '/simplify', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ concept: currentConcept, kind: currentKind })
                 });
                 const data = await response.json();
-                text.innerText = data.simple_explanation;
-                box.style.display = "block";
-            } catch (err) {}
+                $('simpleText').innerText = data.simple_explanation;
+            } catch (err) {
+                $('simpleText').innerText = 'Could not reach the backend right now - try again in a moment.';
+            }
+            box.style.display = 'block';
         }
 
-        function updateDashboard(stats, currentError) {
-            // Ensure stats exist
+        function updateDashboard(stats) {
             if (!stats) return;
-            
-            updateChart('accuracyChart', 'doughnut', {
-                labels: ['Correct', 'Incorrect'],
-                datasets: [{ data: [stats.correct_attempts, stats.total_attempts - stats.correct_attempts], backgroundColor: ['#28a745', '#dc3545'] }]
-            });
-            updateChart('errorPieChart', 'pie', {
-                labels: Object.keys(stats.errors),
-                datasets: [{ data: Object.values(stats.errors), backgroundColor: ['#ffc107', '#17a2b8', '#6610f2'] }]
-            });
+            const wrong = stats.total_attempts - stats.correct_attempts;
+            updateChart('accuracyChart', 'doughnut', stats.total_attempts === 0
+                ? { labels: ['No attempts yet'], datasets: [{ data: [1], backgroundColor: ['#e6e8f2'], borderWidth: 0 }] }
+                : { labels: ['Correct', 'Incorrect'], datasets: [{ data: [stats.correct_attempts, wrong], backgroundColor: ['#16a34a', '#e11d48'], borderWidth: 0 }] }, { cutout: '65%' });
+
+            const errLabels = Object.keys(stats.errors);
+            const errTotal = Object.values(stats.errors).reduce((a, b) => a + b, 0);
+            updateChart('errorPieChart', 'pie', errTotal === 0
+                ? { labels: ['No errors yet'], datasets: [{ data: [1], backgroundColor: ['#e6e8f2'], borderWidth: 0 }] }
+                : { labels: errLabels, datasets: [{ data: Object.values(stats.errors), backgroundColor: errLabels.map(l => ERROR_COLORS[l] || '#adb5bd'), borderWidth: 0 }] });
+
             updateChart('skillRadar', 'radar', {
                 labels: Object.keys(stats.topics),
-                datasets: [{ label: 'Mastery', data: Object.values(stats.topics), backgroundColor: 'rgba(54, 162, 235, 0.2)', borderColor: '#36a2eb' }]
-            });
+                datasets: [{ label: 'Mastery', data: Object.values(stats.topics), backgroundColor: 'rgba(91, 94, 244, 0.18)', borderColor: '#5b5ef4', pointBackgroundColor: '#5b5ef4' }]
+            }, { plugins: { legend: { display: false } }, scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, display: false } } } });
         }
 
-        function updateChart(id, type, data) {
+        function updateChart(id, type, data, extra) {
+            if (typeof Chart === 'undefined') return;           // CDN blocked / offline
             if (charts[id]) charts[id].destroy();
-            charts[id] = new Chart(document.getElementById(id), { type: type, data: data, options: { responsive: true, maintainAspectRatio: false } });
+            charts[id] = new Chart($(id), { type: type, data: data,
+                options: Object.assign({ responsive: true, maintainAspectRatio: false }, extra || {}) });
         }
-        
-        window.onload = function() {
-            updateDashboard({ correct_attempts: 0, total_attempts: 0, errors: {'Calc':1, 'Concept':1, 'Unit':1}, topics: {"Kinematics": 50, "Forces": 50, "Energy": 50, "Optics": 50, "Electricity": 50} }, 0);
-        };
+
+        async function loadCheatSheet() {
+            try {
+                const eqs = await (await fetch(API + '/equations')).json();
+                const ul = $('cheatSheet');
+                ul.textContent = '';
+                eqs.forEach(eq => {
+                    const li = document.createElement('li');
+                    li.textContent = eq.name;
+                    const small = document.createElement('small');
+                    small.textContent = eq.topic;
+                    li.appendChild(small);
+                    ul.appendChild(li);
+                });
+            } catch (e) { /* keep the static fallback */ }
+        }
+
+        async function loadStats() {
+            try { updateDashboard(await (await fetch(API + '/stats?student_id=' + encodeURIComponent(studentId))).json()); }
+            catch (e) {
+                updateDashboard({ correct_attempts: 0, total_attempts: 0, errors: { 'Calculation Error': 0, 'Unit Error': 0, 'Conceptual Error': 0 },
+                                  topics: { Kinematics: 50, Forces: 50, Energy: 50, Optics: 50, Electricity: 50 } });
+            }
+        }
+
+        const dz = $('dropZone');
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+        dz.addEventListener('drop', e => {
+            const f = e.dataTransfer.files[0];
+            if (f && f.type.startsWith('image/')) { $('image').files = e.dataTransfer.files; previewFile(); }
+        });
+
+        if (typeof Chart !== 'undefined') {
+            Chart.defaults.font.family = 'system-ui, -apple-system, Segoe UI, sans-serif';
+            Chart.defaults.color = '#6b7190';
+            Chart.defaults.plugins.legend.position = 'bottom';
+            Chart.defaults.plugins.legend.labels.usePointStyle = true;
+            Chart.defaults.plugins.legend.labels.boxWidth = 8;
+        }
+
+        window.onload = function () { loadCheatSheet(); loadStats(); };
     </script>
 </body>
 </html>
