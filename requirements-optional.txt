@@ -1,0 +1,3 @@
+# Optional extras - the app runs fine without them.
+google-genai>=1.0            # Gemini: friendlier wording of the feedback ("from google import genai")
+google-cloud-bigquery>=3.20  # analytics logging to BigQuery

@@ -1,0 +1,20 @@
+# secrets - never commit
+.env
+*.pem
+*service-account*.json
+*credentials*.json
+apiverse-*.json
+
+# runtime
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# editor leftovers (VS Code "Code Runner" creates this one)
+tempCodeRunnerFile.py
+.vscode/
+.idea/
+.DS_Store
